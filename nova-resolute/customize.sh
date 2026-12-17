@@ -35,9 +35,15 @@ EOF2
 # ameriDroid repo, key bootstrapped from the bundled keyring .deb
 cp "$(ls "$cfgdir"/ameridroid-archive-keyring_*_all.deb | sort -V | tail -1)" $chroot/tmp/ameridroid-archive-keyring.deb
 run_in_chroot "dpkg -i /tmp/ameridroid-archive-keyring.deb && rm /tmp/ameridroid-archive-keyring.deb"
+# apt.ameridroid.com first, GitHub Pages as fallback (apt's mirror+file tries them in order, per file).
+# Some big files (test kernels) only exist on apt.ameridroid.com.
+for r in stable testing; do
+    printf 'https://apt.ameridroid.com/%s\thttps://ameridroid.github.io/apt-repo/%s\n' $r $r | tr '\t' '\n' \
+        > $chroot/etc/apt/ameridroid-$r.mirrors
+done
 cat <<EOF2 > $chroot/etc/apt/sources.list.d/ameridroid.list
-deb [signed-by=/usr/share/keyrings/ameridroid-archive-keyring.gpg] https://ameridroid.github.io/apt-repo/stable resolute main
-deb [signed-by=/usr/share/keyrings/ameridroid-archive-keyring.gpg] https://ameridroid.github.io/apt-repo/testing resolute main
+deb [signed-by=/usr/share/keyrings/ameridroid-archive-keyring.gpg] mirror+file:/etc/apt/ameridroid-stable.mirrors resolute main
+deb [signed-by=/usr/share/keyrings/ameridroid-archive-keyring.gpg] mirror+file:/etc/apt/ameridroid-testing.mirrors resolute main
 EOF2
 
 password=$(openssl passwd -6 ubuntu) # Password is "ubuntu" (without quotes)
@@ -63,6 +69,7 @@ run_in_chroot "update-locale LANG=en_US.UTF-8"
 
 run_in_chroot "apt-get clean"
 run_in_chroot "systemctl enable resizefs || true"
+run_in_chroot "systemctl enable ssh"
 
 # Disable suspend/hibernate entirely (sleep targets masked, GNOME/GDM never idle-suspend).
 # The rootfs/ overlay lands after this hook, so install the schema override here to compile it.

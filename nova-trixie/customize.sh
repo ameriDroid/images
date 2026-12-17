@@ -19,18 +19,24 @@ cfgdir=$(dirname "$(readlink -f "$0")")
 keydeb=$(ls "$cfgdir"/ameridroid-archive-keyring_*_all.deb | sort -V | tail -1)
 cp "$keydeb" $chroot/tmp/ameridroid-archive-keyring.deb
 run_in_chroot "dpkg -i /tmp/ameridroid-archive-keyring.deb && rm /tmp/ameridroid-archive-keyring.deb"
+# apt.ameridroid.com first, GitHub Pages as fallback (apt's mirror+file tries them in order, per file).
+# Some big files (test kernels) only exist on apt.ameridroid.com.
+for r in stable testing; do
+    printf 'https://apt.ameridroid.com/%s\thttps://ameridroid.github.io/apt-repo/%s\n' $r $r | tr '\t' '\n' \
+        > $chroot/etc/apt/ameridroid-$r.mirrors
+done
 cat <<EOF2 > $chroot/etc/apt/sources.list.d/ameridroid.list
-deb [signed-by=$keyring] https://ameridroid.github.io/apt-repo/stable trixie main
-deb [signed-by=$keyring] https://ameridroid.github.io/apt-repo/testing trixie main
+deb [signed-by=$keyring] mirror+file:/etc/apt/ameridroid-stable.mirrors trixie main
+deb [signed-by=$keyring] mirror+file:/etc/apt/ameridroid-testing.mirrors trixie main
 EOF2
 
 cat <<EOF2 > $chroot/etc/apt/preferences.d/ameridroid
 Package: *
-Pin: origin ameridroid.github.io
+Pin: release o=indieDroid
 Pin-Priority: -1
 
 Package: grub-common grub2-common grub-efi grub-efi-arm64 grub-efi-arm64-bin grub-efi-arm64-unsigned ameridroid-archive-keyring indiedroid-nova
-Pin: origin ameridroid.github.io
+Pin: release o=indieDroid
 Pin-Priority: 1001
 EOF2
 
@@ -64,6 +70,7 @@ run_in_chroot "update-locale LANG=en_US.UTF-8"
 run_in_chroot "apt clean"
 run_in_chroot "apt autoclean"
 run_in_chroot "systemctl enable resizefs || true"
+run_in_chroot "systemctl enable ssh"
 
 # Disable suspend/hibernate entirely (sleep targets masked, GNOME/GDM never idle-suspend).
 # The rootfs/ overlay lands after this hook, so install the schema override here to compile it.

@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: [nova-bookworm, nova-trixie, nova-resolute]
+        profile: [nova-bookworm, nova-trixie, nova-resolute, nova-resolute-hs400]
     steps:
       - name: Checkout Images
         uses: actions/checkout@v4

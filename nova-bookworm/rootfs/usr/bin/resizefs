@@ -29,14 +29,17 @@
 # resize the partition
 # parted command disabled for now. Using sfdisk instead
 #parted -m $DEV u s resizepart $PART_NUM yes $END_SECTOR
-echo ", +" | sfdisk --no-reread -N $PART_NUM $DEV
+# The image's backup GPT sits at the end of the image, not the disk: move it to the real end
+# first, or sfdisk can't grow the partition past the old image size.
+sfdisk --relocate gpt-bak-std $DEV
+echo ", +" | sfdisk --force --no-reread --no-tell-kernel -N $PART_NUM $DEV
 
 # reload the partitions in the kernel
 #partprobe
 partx -u $DEV
 
 # resize
-if [[ $(lsblk -o NAME,FSTYPE | grep $PART_NAME | awk '{print $2}') = "btrfs" ]]; then
+if [ "$(findmnt / -o fstype -n)" = "btrfs" ]; then
     btrfs filesystem resize max /
 else
     resize2fs $PART_DEV

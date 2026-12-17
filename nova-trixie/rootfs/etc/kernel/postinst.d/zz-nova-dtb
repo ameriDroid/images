@@ -4,5 +4,22 @@ set -e
 ver="${1:-$(ls -d /usr/lib/linux-image-* | sed 's#.*/linux-image-##' | sort -V | tail -1)}"
 src="/usr/lib/linux-image-$ver/rockchip/rk3588s-indiedroid-nova.dtb"
 [ -f "$src" ] || exit 0
+dst=/boot/dtbs/rk3588s-indiedroid-nova.dtb
 mkdir -p /boot/dtbs
-cp "$src" /boot/dtbs/rk3588s-indiedroid-nova.dtb
+cp "$src" "$dst.new"
+
+# eMMC: HS400 on the mainline kernel fails tuning (bad taps), so run it at HS200 / 200 MHz.
+# Kernels with "hs400" in their version carry the HS400 delay fix and keep HS400.
+emmc=/mmc@fe2e0000
+case "$ver" in *hs400*) ;; *)
+if command -v fdtput >/dev/null && fdtget "$dst.new" "$emmc" compatible >/dev/null 2>&1; then
+    for p in mmc-hs400-1_8v mmc-hs400-enhanced-strobe; do
+        fdtput -d "$dst.new" "$emmc" "$p" 2>/dev/null || true
+    done
+    fdtput -t s "$dst.new" "$emmc" mmc-hs200-1_8v ""  # boolean: presence is what counts
+    fdtput -t u "$dst.new" "$emmc" max-frequency 200000000
+else
+    echo "zz-nova-dtb: fdtput or $emmc missing, eMMC left at HS400" >&2
+fi ;;
+esac
+mv "$dst.new" "$dst"

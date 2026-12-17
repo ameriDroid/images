@@ -16,6 +16,7 @@ libdrm2
 lsb-release
 xorg
 parted
+fdisk
 gvfs
 pipewire-pulse
 wireplumber
@@ -44,3 +45,6 @@ firefox-esr
 wireless-regdb
 wpasupplicant
 firmware-realtek
+openssh-server
+mmc-utils
+device-tree-compiler

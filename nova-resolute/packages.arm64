@@ -10,6 +10,7 @@ btrfs-progs
 dosfstools
 e2fsprogs
 parted
+fdisk
 zstd
 lm-sensors
 lshw
@@ -20,3 +21,5 @@ wireless-regdb
 bluez
 polkitd
 pkexec
+openssh-server
+mmc-utils
