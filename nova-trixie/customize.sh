@@ -22,7 +22,8 @@ run_in_chroot "dpkg -i /tmp/ameridroid-archive-keyring.deb && rm /tmp/ameridroid
 # apt.ameridroid.com first, GitHub Pages as fallback (apt's mirror+file tries them in order, per file).
 # Some big files (test kernels) only exist on apt.ameridroid.com.
 for r in stable testing; do
-    printf 'https://apt.ameridroid.com/%s\thttps://ameridroid.github.io/apt-repo/%s\n' $r $r | tr '\t' '\n' \
+    # priority: tags keep the order (apt otherwise shuffles mirror lists per host)
+    printf 'https://apt.ameridroid.com/%s\tpriority:1\nhttps://ameridroid.github.io/apt-repo/%s\tpriority:2\n' $r $r \
         > $chroot/etc/apt/ameridroid-$r.mirrors
 done
 cat <<EOF2 > $chroot/etc/apt/sources.list.d/ameridroid.list
