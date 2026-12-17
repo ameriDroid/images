@@ -1,8 +1,8 @@
 #! /bin/bash
 # Ubuntu 26.04 (resolute) on Indiedroid Nova, EXPERIMENTAL HS400 test image.
 # Same as nova-resolute, plus the test kernel 7.4.0-rc7-nova-hs400 (mainline + RK3588 vendor HS400 delay
-# settings, Ubuntu's generic config; built from ../kernel-hs400, published in apt-repo testing). It sorts newest, so grub boots it by
-# default with the eMMC in HS400; Ubuntu's generic kernel stays as the fallback entry (HS200 via indiedroid-nova).
+# settings, Ubuntu's generic config; built from ../kernel-hs400, published in apt-repo testing), with the eMMC in HS400.
+# It's the only kernel: a second one (Ubuntu's generic) pushes the .img.xz past GitHub's 2 GiB release asset limit.
 # indiedroid-nova (ameriDroid repo) ships /etc/kernel/postinst.d/zz-nova-kernel: it swaps Ubuntu's stubble
 # vmlinuz (crashes on edk2-rk3588) for the plain arm64 Image and installs /boot/dtb-<ver>, which stock grub loads;
 # so the patched grub isn't needed. The ameriDroid repo is added for indiedroid-nova (bugfix channel);
@@ -54,18 +54,17 @@ password=$(openssl passwd -6 ubuntu) # Password is "ubuntu" (without quotes)
 
 export DEBIAN_FRONTEND=noninteractive
 run_in_chroot "apt-get update"
-run_in_chroot "apt-get install -y indiedroid-nova grub-efi-arm64 initramfs-tools linux-image-generic linux-firmware systemd-timesyncd"
+run_in_chroot "apt-get install -y indiedroid-nova grub-efi-arm64 initramfs-tools linux-firmware systemd-timesyncd"
 run_in_chroot "apt-get install -y --no-install-recommends ubuntu-desktop-minimal gdm3 gnome-terminal nautilus gnome-control-center gnome-tweaks \
     gnome-disk-utility pipewire-pulse wireplumber mesa-vulkan-drivers libgl1-mesa-dri fonts-ubuntu yaru-theme-gtk yaru-theme-icon \
     network-manager-gnome gnome-shell-extension-manager"
-kver=$(chroot $chroot dpkg-query -W -f='${Version}' linux-image-generic)
-if ! chroot $chroot dpkg --compare-versions "$kver" ge 6.17; then
-    echo "Kernel $kver is older than 6.17; Nova HDMI/GPU need a newer one" >&2
-    exit 1
-fi
 run_in_chroot "apt-get upgrade -y"
 # Test kernel from the ameriDroid testing suite (the .deb itself is only on apt.ameridroid.com).
 run_in_chroot "apt-get install -y linux-image-7.4.0-rc7-nova-hs400"
+if chroot $chroot dpkg -l 'linux-image-*-generic' 2>/dev/null | grep -q '^ii'; then
+    echo "A generic kernel got installed; the HS400 image must only carry the test kernel" >&2
+    exit 1
+fi
 run_in_chroot "/etc/kernel/postinst.d/zz-nova-kernel"
 run_in_chroot "groupadd -g 1001 ubuntu"
 run_in_chroot "useradd -m -u 1001 -g 1001 -G sudo -s /bin/bash --password='$password' ubuntu"
