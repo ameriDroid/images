@@ -81,6 +81,7 @@ jobs:
             for f in ./out/*.img.xz; do
               n=$(basename "$f")
               case "$n" in
+                *-HS400-*)    row='Ubuntu 26.04 (experimental eMMC HS400) | 7.4-rc nova-hs400 | `ubuntu` / `ubuntu`' ;;
                 Ubuntu2604-*) row='Ubuntu 26.04 | 7.0 generic | `ubuntu` / `ubuntu`' ;;
                 Debian13-*)   row='Debian 13 | 7.x trixie-backports | `debian` / `debian`' ;;
                 Debian-*)     row='Debian 12 | 6.1 rockchip | `debian` / `debian`' ;;
